@@ -1,0 +1,158 @@
+:root {
+    --bg-color: #000000;
+    --card-bg: #333333;
+    --text-color: #ffffff;
+    --font-family: 'Inter', 'Helvetica Neue', sans-serif;
+    --border-radius: 12px;
+    --divider-color: rgba(255, 255, 255, 0.3);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--bg-color);
+    font-family: var(--font-family);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    color: var(--text-color);
+}
+
+.clock {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    perspective: 1000px;
+}
+
+.card {
+    position: relative;
+    width: 80px;
+    height: 120px;
+    background-color: var(--card-bg);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+}
+
+.card::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: var(--divider-color);
+    z-index: 1;
+}
+
+.flip {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.top, .bottom {
+    position: absolute;
+    width: 100%;
+    height: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 4rem;
+    font-weight: bold;
+    backface-visibility: hidden;
+    transform-style: preserve-3d;
+}
+
+.top {
+    top: 0;
+    align-items: flex-end;
+    padding-bottom: 5px;
+    background-color: var(--card-bg);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bottom {
+    bottom: 0;
+    align-items: flex-start;
+    padding-top: 5px;
+    background-color: var(--card-bg);
+    border-top: 1px solid rgba(0, 0, 0, 0.3);
+}
+
+.separator {
+    font-size: 4rem;
+    font-weight: bold;
+    margin: 0 10px;
+}
+
+.ampm {
+    margin-left: 20px;
+}
+
+.ampm .card {
+    width: 100px;
+}
+
+.ampm .top, .ampm .bottom {
+    font-size: 2rem;
+}
+
+/* Flip Animation */
+.flipping .top {
+    animation: flipTop 0.6s ease-in-out;
+}
+
+.flipping .bottom {
+    animation: flipBottom 0.6s ease-in-out;
+}
+
+@keyframes flipTop {
+    0% {
+        transform: rotateX(0deg);
+    }
+    50% {
+        transform: rotateX(-90deg);
+    }
+    100% {
+        transform: rotateX(-90deg);
+    }
+}
+
+@keyframes flipBottom {
+    0% {
+        transform: rotateX(90deg);
+    }
+    50% {
+        transform: rotateX(0deg);
+    }
+    100% {
+        transform: rotateX(0deg);
+    }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .card {
+        width: 60px;
+        height: 90px;
+    }
+    .top, .bottom {
+        font-size: 3rem;
+    }
+    .separator {
+        font-size: 3rem;
+    }
+    .ampm .card {
+        width: 80px;
+    }
+    .ampm .top, .ampm .bottom {
+        font-size: 1.5rem;
+    }
+}

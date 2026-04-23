@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Study Flip Timer | Sound Alerts + 24/12h Clock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800;900&family=Roboto:wght@700;900&family=Rajdhani:wght@700&family=Teko:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --bg2: #000000;
+      --card-bg: #101010;
+      --card-bg-soft: #151515;
+      --text: #ffffff;
+      --divider: rgba(255, 255, 255, 0.12);
+      --card-radius: 14px;
+      --card-width: clamp(72px, 15vw, 130px);
+      --card-height: clamp(96px, 20vw, 170px);
+      --gap: clamp(8px, 1.5vw, 14px);
+      --font-stack: "Teko", "Rajdhani", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --shadow: 0 18px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --duration: 0.6s;
+      --sidebar-glass: rgba(20, 20, 28, 0.68);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-stack);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 24px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    body.animated-bg {
+      background: linear-gradient(-45deg, var(--bg), var(--bg2), #050505, #0e0e0e);
+      background-size: 400% 400%;
+      animation: bg-flow 16s ease infinite;
+    }
+
+    @keyframes bg-flow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .app-shell {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 2;
+    }
+
+    .clock-shell {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 2vw, 18px);
+      flex-wrap: wrap;
+      justify-content: center;
+      perspective: 900px;
+    }
+
+    .group {
+      display: flex;
+      gap: var(--gap);
+    }
+
+    .separator {
+      font-size: clamp(42px, 7.2vw, 74px);
+      font-weight: 700;
+      line-height: 1;
+      transform: translateY(-4%);
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .mode-icon {
+      font-size: clamp(24px, 4vw, 38px);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: rgba(255, 255, 255, 0.85);
+      min-width: 4ch;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flip-card {
+      width: auto;
+      height: auto;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+    }
+
+    .digital-face {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: min(90vh, 14vw);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--text);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.58);
+      letter-spacing: 0.005em;
+      transform: scaleY(1.9);
+      filter: none;
+      z-index: 14;
+    }
+
+    .status-line {
+      font-size: clamp(14px, 2vw, 20px);
+      letter-spacing: 0.08em;
+      opacity: 0.75;
+      font-weight: 700;
+      text-align: center;
+      min-height: 1.4em;
+      transition: opacity 0.2s ease;
+    }
+
+    /* CONTROL BUTTONS */
+    .controls {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 20px;
+      border-radius: 60px;
+      background: linear-gradient(145deg, rgba(30, 35, 48, 0.85), rgba(12, 14, 22, 0.92));
+      backdrop-filter: blur(28px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      z-index: 100;
+      transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1), opacity 0.3s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .controls.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .btn {
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06));
+      backdrop-filter: blur(8px);
+      color: var(--text);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      font-family: var(--font-stack);
+      font-size: 1rem;
+      min-width: 92px;
+      transition: transform 0.1s, background 0.2s;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn.primary {
+      background: linear-gradient(150deg, rgba(100, 220, 150, 0.35), rgba(60, 140, 90, 0.2));
+      border-color: rgba(120, 255, 180, 0.5);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 20px rgba(86, 180, 126, 0.25);
+    }
+
+    /* FULLSCREEN LIVE CLOCK */
+    .live-clock {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(20, 25, 35, 0.75);
+      backdrop-filter: blur(16px);
+      border-radius: 40px;
+      padding: 8px 18px;
+      font-family: 'Rajdhani', 'Teko', monospace;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      z-index: 105;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.is-fullscreen .live-clock {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 14px;
+      bottom: 14px;
+      width: min(92vw, 360px);
+      background: linear-gradient(155deg, rgba(74, 86, 116, 0.3), rgba(16, 18, 28, 0.88));
+      backdrop-filter: blur(32px) saturate(210%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      z-index: 200;
+      padding: 20px 16px 24px;
+      overflow-y: auto;
+      transition: transform 0.35s cubic-bezier(0.25, 0.85, 0.2, 1.06);
+      box-shadow: 0 26px 66px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      border-radius: 22px;
+    }
+
+    .sidebar.left {
+      left: 14px;
+      transform: translateX(calc(-100% - 24px));
+    }
+
+    .sidebar.right {
+      right: 14px;
+      transform: translateX(calc(100% + 24px));
+    }
+
+    .sidebar.open {
+      transform: translateX(0);
+    }
+
+    .panel-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 16px;
+      letter-spacing: 0.04em;
+      border-left: 3px solid rgba(100, 220, 150, 0.7);
+      padding-left: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gear-icon {
+      font-size: 20px;
+      display: inline-block;
+      filter: drop-shadow(0 0 1px rgba(255,255,255,0.3));
+    }
+
+    .group-field {
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .group-field label {
+      font-size: 12px;
+      opacity: 0.8;
+      letter-spacing: 0.03em;
+      font-weight: 700;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.4);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-family: "Inter", sans-serif;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .inline {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      margin: 10px 0 12px;
+    }
+
+    .close {
+      margin-top: 16px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 199;
+    }
+
+    .overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 640px) {
+      .clock-shell { gap: 8px; }
+      .separator { font-size: clamp(28px, 8vw, 44px); }
+      .btn { min-width: 70px; padding: 8px 14px; font-size: 0.9rem; }
+      .controls { gap: 8px; padding: 10px 16px; bottom: 20px; }
+      .mode-icon { font-size: clamp(20px, 3.5vw, 30px); }
+      .live-clock { font-size: 1rem; padding: 6px 14px; top: 12px; right: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="live-clock" id="liveClock">--:--:--</div>
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="sidebar right" id="sidebar">
+    <div class="panel-title">
+      <span class="gear-icon">⚙️</span> Control Panel
+    </div>
+    <div class="group-field">
+      <label for="timer-mode">Timer Mode</label>
+      <select id="timer-mode">
+        <option value="down" selected>Count Down</option>
+        <option value="up">Count Up</option>
+      </select>
+    </div>
+    <div class="group-field">
+      <label for="clock-format">Clock Format (Top-right)</label>
+      <select id="clock-format">
+        <option value="24">24-hour format</option>
+        <option value="12" selected>12-hour format (AM/PM)</option>
+      </select>
+    </div>
+    <div class="group-field" id="down-duration-group">
+      <label>Timer Duration (hours + minutes)</label>
+      <div class="inline">
+        <input type="number" id="duration-hours" min="0" step="1" value="0" placeholder="Hrs">
+        <input type="number" id="duration-minutes" min="0" step="1" value="25" placeholder="Mins">
+      </div>
+    </div>
+    <div class="check" id="down-cycle-group">
+      <input type="checkbox" id="cycle-mode">
+      <label for="cycle-mode">Work / Break Cycle</label>
+    </div>
+    <div class="inline" id="down-phases-group">
+      <div class="group-field"><label>Work (min)</label><input type="number" id="work-mins" min="1" value="25"></div>
+      <div class="group-field"><label>Break (min)</label><input type="number" id="break-mins" min="1" value="5"></div>
+    </div>
+    <div class="inline">
+      <div class="group-field"><label>Digit Color</label><input type="color" id="digit-color" value="#ffffff"></div>
+    </div>
+    <div class="inline">
+      <div class="group-field"><label>Background 1</label><input type="color" id="bg-color-1" value="#000000"></div>
+      <div class="group-field"><label>Background 2</label><input type="color" id="bg-color-2" value="#111122"></div>
+    </div>
+    <div class="check"><input type="checkbox" id="animated-bg"><label>Animated Gradient Background</label></div>
+    <button class="btn close" id="close-sidebar">Close Panel</button>
+  </aside>
+
+  <main class="app-shell">
+    <section class="clock-shell" id="clock-shell">
+      <div class="group" id="hours-group"></div>
+      <div class="separator">:</div>
+      <div class="group" id="minutes-group"></div>
+      <div class="separator">:</div>
+      <div class="group" id="seconds-group"></div>
+      <div class="mode-icon" id="mode-icon">▼</div>
+    </section>
+    <div class="status-line" id="status-line">FOCUS MODE</div>
+    
+    <div class="controls" id="controlsBar">
+      <button class="btn primary" id="action-btn">Start</button>
+      <button class="btn" id="reset-btn">Reset</button>
+      <button class="btn" id="fs-btn">Fullscreen</button>
+    </div>
+  </main>
+
+  <script>
+    // DOM Elements
+    const hoursGroup = document.getElementById("hours-group");
+    const minutesGroup = document.getElementById("minutes-group");
+    const secondsGroup = document.getElementById("seconds-group");
+    const modeIcon = document.getElementById("mode-icon");
+    const statusLine = document.getElementById("status-line");
+    const controlsBar = document.getElementById("controlsBar");
+    const overlay = document.getElementById("overlay");
+    const sidebar = document.getElementById("sidebar");
+    const actionBtn = document.getElementById("action-btn");
+    const resetBtn = document.getElementById("reset-btn");
+    const fsBtn = document.getElementById("fs-btn");
+    const liveClockEl = document.getElementById("liveClock");
+    const clockFormatSelect = document.getElementById("clock-format");
+
+    // Flip cards
+    const makeCard = (initial = "0") => {
+      const card = document.createElement("article");
+      card.className = "flip-card";
+      card.innerHTML = `<div class="digital-face">${initial}</div>`;
+      return card;
+    };
+    const cards = {
+      h1: makeCard("0"), h2: makeCard("0"),
+      m1: makeCard("0"), m2: makeCard("0"),
+      s1: makeCard("0"), s2: makeCard("0")
+    };
+    hoursGroup.append(cards.h1, cards.h2);
+    minutesGroup.append(cards.m1, cards.m2);
+    secondsGroup.append(cards.s1, cards.s2);
+
+    let previous = { h1: null, h2: null, m1: null, m2: null, s1: null, s2: null };
+
+    // Timer state
+    const state = {
+      running: false,
+      timerMode: "down",
+      cycleMode: false,
+      inWorkPhase: true,
+      timerSeconds: 25 * 60,
+      durationSec: 25 * 60,
+      workSec: 25 * 60,
+      breakSec: 5 * 60,
+      intervalId: null,
+      soundEnabled: true
+    };
+
+    // DOM inputs
+    const dom = {
+      durationHours: document.getElementById("duration-hours"),
+      durationMinutes: document.getElementById("duration-minutes"),
+      timerModeSelect: document.getElementById("timer-mode"),
+      cycleModeInput: document.getElementById("cycle-mode"),
+      workInput: document.getElementById("work-mins"),
+      breakInput: document.getElementById("break-mins"),
+      digitColor: document.getElementById("digit-color"),
+      bg1: document.getElementById("bg-color-1"),
+      bg2: document.getElementById("bg-color-2"),
+      animatedBg: document.getElementById("animated-bg"),
+      closeSidebarBtn: document.getElementById("close-sidebar")
+    };
+
+    // ========== SOUND ALERT (beep beep) ==========
+    function playBeepSequence() {
+      if (!state.soundEnabled) return;
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const beep = (frequency, duration, time) => {
+          const oscillator = audioCtx.createOscillator();
+          const gainNode = audioCtx.createGain();
+          oscillator.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          oscillator.frequency.value = frequency;
+          gainNode.gain.value = 0.3;
+          oscillator.start(time);
+          oscillator.stop(time + duration);
+          gainNode.gain.exponentialRampToValueAtTime(0.00001, time + duration);
+        };
+        const now = audioCtx.currentTime;
+        beep(880, 0.12, now);
+        beep(880, 0.12, now + 0.18);
+        beep(880, 0.12, now + 0.36);
+        beep(660, 0.25, now + 0.55);
+        audioCtx.resume();
+      } catch(e) { console.log("Audio context error"); }
+    }
+
+    // ========== Live Clock Update (24h / 12h format) ==========
+    function updateLiveClock() {
+      const now = new Date();
+      const format = clockFormatSelect.value;
+      let timeStr = "";
+      if (format === "24") {
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        timeStr = `${hours}:${minutes}:${seconds}`;
+      } else {
+        let hours = now.getHours();
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12;
+        if (hours === 0) hours = 12;
+        timeStr = `${hours}:${minutes}:${seconds} ${ampm}`;
+      }
+      liveClockEl.textContent = timeStr;
+    }
+    setInterval(updateLiveClock, 1000);
+    updateLiveClock();
+    clockFormatSelect.addEventListener("change", updateLiveClock);
+
+    // ========== Controls visibility ==========
+    let activityTimeout = null;
+    let isControlsVisible = false;
+
+    function showControls() {
+      if (!controlsBar.classList.contains("visible")) {
+        controlsBar.classList.add("visible");
+        isControlsVisible = true;
+      }
+      resetActivityTimer();
+    }
+
+    function hideControls() {
+      if (controlsBar.classList.contains("visible")) {
+        controlsBar.classList.remove("visible");
+        isControlsVisible = false;
+      }
+      if (activityTimeout) {
+        clearTimeout(activityTimeout);
+        activityTimeout = null;
+      }
+    }
+
+    function resetActivityTimer() {
+      if (activityTimeout) clearTimeout(activityTimeout);
+      activityTimeout = setTimeout(() => { hideControls(); }, 3000);
+    }
+
+    function onUserActivity() { showControls(); }
+    const activityEvents = ["mousemove", "touchstart", "touchmove", "click", "keydown"];
+    activityEvents.forEach(ev => window.addEventListener(ev, onUserActivity));
+    hideControls();
+
+    // ========== Timer Functions ==========
+    function flipTo(card, nextVal) {
+      const face = card.querySelector(".digital-face");
+      if (face && face.textContent !== nextVal) face.textContent = nextVal;
+    }
+
+    function getDisplayData() {
+      const total = Math.max(0, state.timerSeconds);
+      const hour = Math.floor(total / 3600);
+      const minute = Math.floor((total % 3600) / 60);
+      const second = total % 60;
+      const hh = String(hour).padStart(2, "0");
+      const mm = String(minute).padStart(2, "0");
+      const ss = String(second).padStart(2, "0");
+      return { h1: hh[0], h2: hh[1], m1: mm[0], m2: mm[1], s1: ss[0], s2: ss[1] };
+    }
+
+    function updateModeIcon() {
+      // Always show downward triangle for both work and break in cycle mode
+      // In non-cycle mode: up for count up, down for count down
+      if (state.cycleMode) {
+        modeIcon.textContent = "▼";
+      } else {
+        modeIcon.textContent = state.timerMode === "up" ? "▲" : "▼";
+      }
+    }
+
+    function renderClock(forceAll = false) {
+      const view = getDisplayData();
+      for (let key of Object.keys(cards)) {
+        if (forceAll || previous[key] !== view[key]) {
+          flipTo(cards[key], view[key]);
+        }
+        previous[key] = view[key];
+      }
+      updateModeIcon();
+    }
+
+    function updateStatusMessage() {
+      if (!state.running) {
+        if (state.cycleMode) {
+          statusLine.textContent = state.inWorkPhase ? "READY • WORK" : "READY • BREAK";
+        } else {
+          statusLine.textContent = state.timerMode === "up" ? "READY • COUNT UP" : "READY • COUNT DOWN";
+        }
+      } else if (state.cycleMode) {
+        statusLine.textContent = state.inWorkPhase ? "FOCUS SESSION" : "BREAK SESSION";
+      } else {
+        statusLine.textContent = state.timerMode === "up" ? "COUNT UP RUNNING" : "COUNT DOWN RUNNING";
+      }
+    }
+
+    function updateActionButtonText() {
+      if (state.running) {
+        actionBtn.textContent = "Pause";
+      } else {
+        const isComplete = !state.cycleMode && state.timerSeconds === 0 && state.timerMode === "down";
+        const hasProgress = (state.timerMode === "up" && state.timerSeconds > 0) || 
+                            (state.timerMode === "down" && state.timerSeconds < state.durationSec && state.timerSeconds > 0);
+        if (isComplete) actionBtn.textContent = "Start";
+        else if (hasProgress || (state.cycleMode && state.timerSeconds > 0)) actionBtn.textContent = "Resume";
+        else actionBtn.textContent = "Start";
+      }
+    }
+
+    function loadSettingsIntoState() {
+      const hrs = Math.max(0, Number(dom.durationHours.value) || 0);
+      const mins = Math.max(0, Number(dom.durationMinutes.value) || 0);
+      state.durationSec = hrs * 3600 + mins * 60;
+      if (state.durationSec <= 0) state.durationSec = 25 * 60;
+      state.workSec = Math.max(60, (Number(dom.workInput.value) || 25) * 60);
+      state.breakSec = Math.max(60, (Number(dom.breakInput.value) || 5) * 60);
+      
+      if (state.cycleMode) {
+        state.timerSeconds = state.inWorkPhase ? state.workSec : state.breakSec;
+      } else {
+        state.timerSeconds = state.timerMode === "up" ? 0 : state.durationSec;
+      }
+      renderClock(true);
+      updateStatusMessage();
+      updateActionButtonText();
+    }
+
+    function tickTimer() {
+      if (!state.running) return;
+      
+      if (state.timerMode === "up") {
+        state.timerSeconds++;
+        if (state.cycleMode) {
+          const limit = state.inWorkPhase ? state.workSec : state.breakSec;
+          if (state.timerSeconds >= limit) {
+            // Phase completed: play sound, toggle phase
+            playBeepSequence();
+            state.inWorkPhase = !state.inWorkPhase;
+            state.timerSeconds = 0;
+            renderClock(true);
+            updateStatusMessage();
+            updateActionButtonText();
+            return;
+          }
+        }
+        renderClock(false);
+        updateStatusMessage();
+        updateActionButtonText();
+        return;
+      }
+      
+      // Count down mode
+      if (state.timerSeconds > 0) {
+        state.timerSeconds--;
+        renderClock(false);
+        updateStatusMessage();
+        updateActionButtonText();
+        return;
+      }
+      
+      // Timer reached zero
+      if (state.cycleMode) {
+        playBeepSequence(); // Play sound when work or break ends
+        state.inWorkPhase = !state.inWorkPhase;
+        state.timerSeconds = state.inWorkPhase ? state.workSec : state.breakSec;
+        renderClock(true);
+        updateStatusMessage();
+        updateActionButtonText();
+      } else {
+        state.running = false;
+        if (state.intervalId) {
+          clearInterval(state.intervalId);
+          state.intervalId = null;
+        }
+        statusLine.textContent = "TIME COMPLETE";
+        playBeepSequence(); // also beep when countdown finishes
+        updateActionButtonText();
+      }
+    }
+
+    function handleAction() {
+      if (state.running) {
+        state.running = false;
+        if (state.intervalId) {
+          clearInterval(state.intervalId);
+          state.intervalId = null;
+        }
+        updateStatusMessage();
+        updateActionButtonText();
+      } else {
+        const isComplete = !state.cycleMode && state.timerSeconds === 0 && state.timerMode === "down";
+        if (isComplete) loadSettingsIntoState();
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      if (state.running) return;
+      state.running = true;
+      if (state.intervalId) clearInterval(state.intervalId);
+      state.intervalId = setInterval(tickTimer, 1000);
+      updateStatusMessage();
+      updateActionButtonText();
+    }
+
+    function resetTimer() {
+      if (state.running) {
+        state.running = false;
+        if (state.intervalId) {
+          clearInterval(state.intervalId);
+          state.intervalId = null;
+        }
+      }
+      loadSettingsIntoState();
+      updateActionButtonText();
+    }
+
+    function updatePanelByMode() {
+      const isUp = state.timerMode === "up";
+      const downDurationGroup = document.getElementById("down-duration-group");
+      const downCycleGroup = document.getElementById("down-cycle-group");
+      const downPhasesGroup = document.getElementById("down-phases-group");
+      if (downDurationGroup) downDurationGroup.classList.toggle("hidden", isUp);
+      if (downCycleGroup) downCycleGroup.classList.toggle("hidden", isUp);
+      if (downPhasesGroup) downPhasesGroup.classList.toggle("hidden", isUp);
+      if (isUp) {
+        state.cycleMode = false;
+        dom.cycleModeInput.checked = false;
+      } else {
+        state.cycleMode = dom.cycleModeInput.checked;
+      }
+      updateModeIcon();
+    }
+
+    function applyTheme() {
+      document.documentElement.style.setProperty("--text", dom.digitColor.value);
+      document.documentElement.style.setProperty("--bg", dom.bg1.value);
+      document.documentElement.style.setProperty("--bg2", dom.bg2.value);
+      document.body.classList.toggle("animated-bg", dom.animatedBg.checked);
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+          fsBtn.textContent = "Exit Fullscreen";
+        } else {
+          await document.exitFullscreen();
+          fsBtn.textContent = "Fullscreen";
+        }
+      } catch(e) { statusLine.textContent = "Fullscreen blocked"; }
+    }
+
+    function openPanel(side) {
+      sidebar.classList.remove("left", "right", "open");
+      sidebar.classList.add(side === "left" ? "left" : "right");
+      sidebar.classList.add("open");
+      overlay.classList.add("show");
+    }
+    function closePanel() { sidebar.classList.remove("open"); overlay.classList.remove("show"); }
+
+    // ========== Event Listeners ==========
+    actionBtn.addEventListener("click", handleAction);
+    resetBtn.addEventListener("click", resetTimer);
+    fsBtn.addEventListener("click", toggleFullscreen);
+    dom.closeSidebarBtn.addEventListener("click", closePanel);
+    overlay.addEventListener("click", closePanel);
+
+    dom.cycleModeInput.addEventListener("change", () => {
+      state.cycleMode = dom.cycleModeInput.checked;
+      state.inWorkPhase = true;
+      resetTimer();
+    });
+
+    dom.timerModeSelect.addEventListener("change", () => {
+      state.timerMode = dom.timerModeSelect.value;
+      updatePanelByMode();
+      resetTimer();
+    });
+
+    dom.durationHours.addEventListener("change", resetTimer);
+    dom.durationMinutes.addEventListener("change", resetTimer);
+    dom.workInput.addEventListener("change", () => { if (state.cycleMode) resetTimer(); });
+    dom.breakInput.addEventListener("change", () => { if (state.cycleMode) resetTimer(); });
+    dom.digitColor.addEventListener("input", applyTheme);
+    dom.bg1.addEventListener("input", applyTheme);
+    dom.bg2.addEventListener("input", applyTheme);
+    dom.animatedBg.addEventListener("change", applyTheme);
+
+    document.addEventListener("dblclick", (e) => {
+      const side = e.clientX <= window.innerWidth / 2 ? "left" : "right";
+      openPanel(side);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "f" || e.key === "F") toggleFullscreen();
+      if (e.key === "Escape") closePanel();
+      if (e.key === " ") { e.preventDefault(); handleAction(); }
+      if (e.key === "r" || e.key === "R") resetTimer();
+      showControls();
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      const isFs = Boolean(document.fullscreenElement);
+      fsBtn.textContent = isFs ? "Exit Fullscreen" : "Fullscreen";
+      document.body.classList.toggle("is-fullscreen", isFs);
+      if (!isFs) hideControls();
+      else hideControls();
+    });
+
+    // Initialize AudioContext on first user gesture for sound
+    function initAudioOnFirstClick() {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.resume().then(() => {
+        state.soundEnabled = true;
+      }).catch(() => {});
+      document.removeEventListener("click", initAudioOnFirstClick);
+      document.removeEventListener("touchstart", initAudioOnFirstClick);
+    }
+    document.addEventListener("click", initAudioOnFirstClick);
+    document.addEventListener("touchstart", initAudioOnFirstClick);
+
+    // Initialization
+    state.timerMode = dom.timerModeSelect.value;
+    state.cycleMode = dom.cycleModeInput.checked;
+    updatePanelByMode();
+    loadSettingsIntoState();
+    applyTheme();
+    renderClock(true);
+    updateStatusMessage();
+    updateActionButtonText();
+    updateModeIcon();
+    setTimeout(() => hideControls(), 100);
+  </script>
+</body>
+</html>
